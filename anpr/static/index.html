@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Number plate reader</title>
+<style>
+  :root { color-scheme: light; font-family: system-ui, Segoe UI, Arial, sans-serif; }
+  body { margin: 0; background: #f4f5f7; color: #1b1f24; }
+  main { max-width: 860px; margin: 0 auto; padding: 24px 16px 48px; }
+  h1 { font-size: 1.6rem; margin: 0 0 4px; }
+  p.sub { margin: 0 0 20px; color: #55606e; }
+  .drop { border: 2px dashed #9aa5b4; border-radius: 12px; background: #fff; padding: 28px; text-align: center; cursor: pointer; }
+  .drop.over { border-color: #2f6fed; background: #eef3ff; }
+  button { background: #2f6fed; color: #fff; border: 0; border-radius: 8px; padding: 10px 18px; font-size: 1rem; cursor: pointer; }
+  button:disabled { background: #a9b6cf; cursor: default; }
+  .row { margin-top: 14px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .card { background: #fff; border-radius: 12px; padding: 16px; margin-top: 18px; box-shadow: 0 1px 3px rgba(0,0,0,.08); }
+  .plate { font: 700 2rem/1.1 "Consolas", monospace; letter-spacing: .12em; background: #fff; border: 3px solid #222; border-radius: 8px; display: inline-block; padding: 6px 14px; }
+  .badge { display: inline-block; border-radius: 999px; padding: 2px 10px; font-size: .85rem; color: #fff; margin-left: 8px; vertical-align: middle; }
+  .read { background: #2e9b4f; } .uncertain { background: #e07b00; }
+  img { max-width: 100%; border-radius: 8px; margin-top: 12px; }
+  .err { color: #b3261e; }
+  small { color: #667; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Number plate reader</h1>
+  <p class="sub">Upload a car photo. Small AI models find the plate and read it, on the CPU. Nothing is saved.</p>
+
+  <div class="drop" id="drop">Drop a photo here, or click to choose one
+    <input id="file" type="file" accept="image/*" hidden>
+  </div>
+  <div class="row">
+    <button id="go" disabled>Read plate</button>
+    <span id="name"></span>
+  </div>
+  <div id="out"></div>
+  <p><small>Only use photos you may use. A plate can identify a person, so do not publish other people's plates.</small></p>
+</main>
+<script>
+const drop = document.getElementById('drop'), file = document.getElementById('file');
+const go = document.getElementById('go'), out = document.getElementById('out'), nameEl = document.getElementById('name');
+let chosen = null;
+
+function pick(f) {
+  out.innerHTML = '';
+  if (!f) return;
+  if (!f.type.startsWith('image/')) { out.innerHTML = '<p class="err">Please choose an image file.</p>'; return; }
+  if (f.size > 5 * 1024 * 1024) { out.innerHTML = '<p class="err">The image is bigger than 5 MB.</p>'; return; }
+  chosen = f; nameEl.textContent = f.name; go.disabled = false;
+}
+drop.onclick = () => file.click();
+file.onchange = () => pick(file.files[0]);
+drop.ondragover = e => { e.preventDefault(); drop.classList.add('over'); };
+drop.ondragleave = () => drop.classList.remove('over');
+drop.ondrop = e => { e.preventDefault(); drop.classList.remove('over'); pick(e.dataTransfer.files[0]); };
+
+function esc(s) { return String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+
+go.onclick = async () => {
+  if (!chosen) return;
+  go.disabled = true; out.innerHTML = '<p>Reading... the first photo can take a few seconds.</p>';
+  try {
+    const fd = new FormData(); fd.append('file', chosen);
+    const res = await fetch('/api/read', { method: 'POST', body: fd });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.detail || ('Error ' + res.status));
+    let html = '<div class="card"><p>' + esc(data.message) + ' <small>(' + data.tookMs + ' ms, CPU)</small></p>';
+    for (const p of data.plates) {
+      html += '<p><span class="plate">' + esc(p.text) + '</span><span class="badge ' + esc(p.status) + '">' + esc(p.status) + '</span>' +
+              '<br><small>text confidence ' + Math.round(p.confidence * 100) + '%, weakest character ' +
+              Math.round(p.min_char_confidence * 100) + '%, plate detection ' + Math.round(p.detection_confidence * 100) + '%</small></p>';
+    }
+    if (data.annotatedImage) html += '<img alt="Photo with the plate marked" src="' + data.annotatedImage + '">';
+    out.innerHTML = html + '</div>';
+  } catch (e) {
+    out.innerHTML = '<p class="err">' + esc(e.message || 'Something went wrong.') + '</p>';
+  } finally { go.disabled = false; }
+};
+</script>
+</body>
+</html>

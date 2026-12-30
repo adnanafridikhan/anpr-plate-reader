@@ -1,0 +1,13 @@
+.venv/
+__pycache__/
+.pytest_cache/
+*.log
+*-log.txt
+scratch/
+.env
+.env.*
+# your own test photos and videos (plates can identify people): keep them out of GitHub
+my_photos/
+*.mp4
+*.avi
+*.mov

@@ -1,0 +1,9 @@
+# Small pre-trained ONNX models, CPU only (no PyTorch needed)
+fast-alpr==0.4.0
+onnxruntime==1.23.2
+numpy==2.2.6
+opencv-python-headless==5.1.0.95
+pillow==12.3.0
+fastapi==0.162.5
+uvicorn==0.54.0
+python-multipart==0.0.32

@@ -1,0 +1,21 @@
+{
+  "note": "Generated photos only (easy = straight and clean, hard = tilted, blurred, noisy).",
+  "machine": "Windows-10-10.0.19045-SP0",
+  "python": "3.12.10",
+  "onnxruntime": "1.23.2",
+  "easy": {
+    "photos": 30,
+    "plate_found_pct": 100.0,
+    "exact_match_pct": 100.0,
+    "median_ms": 118,
+    "p95_ms": 246
+  },
+  "hard": {
+    "photos": 30,
+    "plate_found_pct": 100.0,
+    "exact_match_pct": 100.0,
+    "median_ms": 107,
+    "p95_ms": 209
+  },
+  "misses": []
+}
