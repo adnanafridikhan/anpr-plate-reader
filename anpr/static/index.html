@@ -70,7 +70,7 @@ go.onclick = async () => {
     let html = '<div class="card"><p>' + esc(data.message) + ' <small>(' + data.tookMs + ' ms, CPU)</small></p>';
     for (const p of data.plates) {
       html += '<p><span class="plate">' + esc(p.text) + '</span><span class="badge ' + esc(p.status) + '">' + esc(p.status) + '</span>' +
-              '<br><small>text confidence ' + Math.round(p.confidence * 100) + '%, weakest character ' +
+              '<br><small>' + (p.uae && p.uae.valid ? 'UAE style: code ' + esc(p.uae.code || '-') + ', number ' + esc(p.uae.number) + (p.uae.note ? ' (' + esc(p.uae.note) + ')' : '') : 'Not a UAE-style plate') + '</small><br><small>text confidence ' + Math.round(p.confidence * 100) + '%, weakest character ' +
               Math.round(p.min_char_confidence * 100) + '%, plate detection ' + Math.round(p.detection_confidence * 100) + '%</small></p>';
     }
     if (data.annotatedImage) html += '<img alt="Photo with the plate marked" src="' + data.annotatedImage + '">';

@@ -13,6 +13,7 @@ from fastapi.responses import FileResponse
 
 from .imageio import MAX_BYTES, BadImage, decode_image
 from .reader import PlateReader, annotate
+from .uae import parse_uae
 
 STATIC = Path(__file__).parent / "static"
 
@@ -61,7 +62,7 @@ def create_app(reader: PlateReader | None = None) -> FastAPI:
                         if not plates else
                         "Plate read." if all(p.status == "read" for p in plates)
                         else "Plate found but some characters are uncertain. Check the text."),
-            "plates": [p.to_dict() for p in plates],
+            "plates": [{**p.to_dict(), "uae": parse_uae(p.text).to_dict()} for p in plates],
             "annotatedImage": image_url,
         }
 

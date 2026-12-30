@@ -17,6 +17,7 @@ import cv2
 
 from .imageio import BadImage, decode_image
 from .reader import PlateReader, annotate
+from .uae import parse_uae
 
 IMAGE_EXT = {".jpg", ".jpeg", ".png", ".bmp", ".webp"}
 VIDEO_EXT = {".mp4", ".avi", ".mov", ".mkv"}
@@ -38,7 +39,7 @@ def read_video(reader: PlateReader, path: Path, every: int) -> dict:
             used += 1
             for p in reader.read(frame):
                 if p.text not in best or p.confidence > best_conf[p.text]:
-                    d = p.to_dict()
+                    d = {**p.to_dict(), "uae": parse_uae(p.text).to_dict()}
                     d["frame"] = frame_no
                     best[p.text] = d
                     best_conf[p.text] = p.confidence
@@ -79,7 +80,7 @@ def main(argv=None) -> int:
             t = time.perf_counter()
             plates = reader.read(img)
             ms = round((time.perf_counter() - t) * 1000)
-            results.append({"file": f.name, "took_ms": ms, "plates": [p.to_dict() for p in plates]})
+            results.append({"file": f.name, "took_ms": ms, "plates": [{**p.to_dict(), "uae": parse_uae(p.text).to_dict()} for p in plates]})
             if args.save and len(files) == 1:
                 cv2.imwrite(args.save, annotate(img, plates))
 
@@ -93,7 +94,10 @@ def main(argv=None) -> int:
             if not r["plates"]:
                 print(f"{r['file']}: no plate found")
             for p in r["plates"]:
-                print(f"{r['file']}: {p['text']}  ({p['status']}, {p['confidence'] * 100:.0f}%)")
+                u = p["uae"]
+                fmt = (f"UAE format: code {u['code'] or '-'} number {u['number']}" if u["valid"]
+                       else "not UAE format")
+                print(f"{r['file']}: {p['text']}  ({p['status']}, {p['confidence'] * 100:.0f}%)  [{fmt}]")
     return 0
 
 

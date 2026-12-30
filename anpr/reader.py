@@ -50,7 +50,25 @@ class PlateReader:
         self.min_char_conf = min_char_conf
 
     def read(self, image_bgr: np.ndarray) -> list[Plate]:
-        """Return the plates found in a BGR image, best detection first."""
+        """Return the plates found in a BGR image, best detection first.
+
+        If nothing is found, try once more with grey margins around the image.
+        This helps with pictures that are only a plate (no car around it),
+        because the detector expects a plate inside a scene.
+        """
+        plates = self._read_once(image_bgr)
+        if plates:
+            return plates
+        h, w = image_bgr.shape[:2]
+        px, py = int(w * 0.25), int(h * 0.75)
+        padded = cv2.copyMakeBorder(image_bgr, py, py, px, px, cv2.BORDER_CONSTANT, value=(110, 110, 110))
+        plates = self._read_once(padded)
+        for p in plates:
+            x1, y1, x2, y2 = p.box
+            p.box = (max(0, x1 - px), max(0, y1 - py), min(w, x2 - px), min(h, y2 - py))
+        return plates
+
+    def _read_once(self, image_bgr: np.ndarray) -> list[Plate]:
         plates: list[Plate] = []
         for res in self._alpr.predict(image_bgr):
             if res.ocr is None:

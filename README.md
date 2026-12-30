@@ -105,3 +105,40 @@ Only use photos you are allowed to use, and do not publish other people's plates
 
 Detector and OCR come from [`fast-alpr`](https://github.com/ankandrew/fast-alpr), [`open-image-models`](https://github.com/ankandrew/open-image-models)
 and [`fast-plate-ocr`](https://github.com/ankandrew/fast-plate-ocr) (MIT license). This repository only adds the app around them.
+
+## UAE plates
+
+The reader also checks the text against the UAE style (`anpr/uae.py`): a code
+of 1-2 letters, then up to 5 digits. It fixes the letters O and I in the
+number, and it never guesses the emirate. The web page and the command line show the result.
+
+**Test on 50 drawn UAE plate pictures** (all 7 emirates plus police, taxi, export, classic,
+government, diplomatic and military styles; these are drawings, not photos of cars):
+
+| | result |
+|---|---|
+| Plate found | 48 of 50 |
+| Number read correctly | 44 of 46 flat plates; all 4 motorcycle plates failed (2 not found, 2 misread) |
+| Code cell (A, AA, EXP, 999, 1, 50...) | **not read**: the model skips it or returns noise, so `code` is empty |
+
+![UAE test plates, read by the model](docs/uae_examples.jpg)
+
+*Six of the 50 drawn test plates, as read by the model. These are drawings, not photos of real cars.*
+
+If nothing is found, the reader tries again with grey margins around the picture.
+That raised found plates from 22 to 48 on this set, because the detector expects a plate inside a scene.
+Only two car pictures were tested so far (see below). Arabic text and the emirate are not read.
+
+## Two car pictures
+
+![Two car pictures read by the model](docs/car_examples.jpg)
+
+Two full car pictures were tested (plate small, in a street scene). **Only 1 of 2 was read correctly.**
+
+| Picture | Plate shows | Model read | Result |
+|---|---|---|---|
+| Black sedan, Abu Dhabi plate | 50912 (code 1) | 50912 | correct (code not read) |
+| White SUV, Dubai plate | A 48291 | A8829I | **wrong**: a 4 read as 8, a 1 read as I |
+
+Note: the second plate was marked `read` (weakest character 85%) and was still wrong, so the
+confidence number is not a promise. Two pictures are a tiny test, not a measure of accuracy.

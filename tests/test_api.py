@@ -76,3 +76,13 @@ def test_response_does_not_leak_into_next_request(client, fake):
     assert post(client, jpg_bytes()).json()["plates"][0]["text"] == "AAA111"
     fake.results = []
     assert post(client, jpg_bytes()).json()["count"] == 0
+
+
+def test_api_adds_uae_format(client, fake):
+    from tests.conftest import fake_result
+    import numpy as np, cv2
+    fake.results = [fake_result("A12345", [0.9] * 6)]
+    ok, jpg = cv2.imencode(".jpg", np.full((80, 120, 3), 200, np.uint8))
+    r = client.post("/api/read", files={"file": ("x.jpg", jpg.tobytes(), "image/jpeg")})
+    u = r.json()["plates"][0]["uae"]
+    assert u["valid"] and u["code"] == "A" and u["number"] == "12345"
